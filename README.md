@@ -2,6 +2,8 @@ Brain Tumor Segmentation Using Swin V2 Transformers and CNN Architectures
 Abstract
 
 Brain tumor segmentation plays a crucial role in medical image analysis, forming the foundation for tumor diagnosis, progression monitoring, surgical planning, and radiotherapy assessment. Manual segmentation of brain MRI scans is an extremely labor-intensive process and is subject to inter-observer variability. To address these challenges, this project proposes an automated deep learning–based segmentation framework that integrates Swin V2 Transformers, Convolutional Neural Networks (CNNs), and Convolutional Block Attention Modules (CBAM) for improved spatial and contextual understanding. The model is fine-tuned on the BraTS 2020 dataset, which contains multimodal MRI scans annotated for tumor subregions including the enhancing tumor (ET), tumor core (TC), and whole tumor (WT). The architecture combines the local feature extraction power of CNNs with the global attention capabilities of transformers, while CBAM enhances feature refinement by emphasizing salient regions. Data augmentation techniques were applied to improve generalization, and fine-tuning strategies were employed to adapt pretrained weights to medical imaging data. The proposed system demonstrates competitive accuracy and Dice similarity coefficients, suggesting its potential for real-world clinical applications in tumor segmentation and analysis.
+<img width="975" height="550" alt="image" src="https://github.com/user-attachments/assets/4cf3336f-df7d-41ca-9b3e-70c386a1a163" />
+
 
 1. Introduction
 
