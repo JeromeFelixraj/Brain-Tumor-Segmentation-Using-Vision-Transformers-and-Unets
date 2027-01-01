@@ -5,7 +5,7 @@ window.dataLayer=window.dataLayer||[];const track=(event,o={})=>window.dataLayer
 /* ---- photos. f: point that stays in view (desktop, phone), z: crop, flow: water direction and speed, hz: horizon, tone: exposure, contrast, colour, cool; hide: a name on the real hull */
 const U=(id,w)=>`https://images.unsplash.com/photo-${id}?w=${w}&q=82&auto=format&fit=max`;
 const SC={
- T:{id:'1528154291023-a6525fabe5b4',ar:.798,f:[.5,.47],m:[.5,.56],z:1,lean:.022,flow:[.016,.01,.11],hz:-1,w:1,tone:[1.22,1.06,1.22,0]},
+ T:{id:'1528154291023-a6525fabe5b4',ar:.798,f:[.5,.47],m:[.5,.56],z:1,lean:.022,flow:[.016,.01,.11],hz:-1,w:1,tone:[1.22,1.06,1.22,0],hide:[.5026,.6148,.017,.0045]},
  B:{id:'1783408360163-3ad59ed27c25',ar:1.6,f:[.52,.50],m:[.56,.5],z:1,lean:.05,flow:[.055,-.012,.21],hz:.372,w:1,tone:[1.02,1.02,1.05,0],hide:[.7055,.4035,.0125,.0125]},
  R:{id:'1598737285721-29346a5c9278',ar:1.6518,f:[.42,.55],m:[.5,.6],z:1.02,lean:.05,flow:[-.07,.055,.34],hz:.547,w:1.1,tone:[1.14,1,1.1,0]},
  A:{id:'1569263979104-865ab7cd8d13',ar:1.507,f:[.5,.62],m:[.52,.6],z:1,lean:.05,flow:[-.02,.002,.12],hz:.808,w:.9,tone:[.97,1.1,1.25,1]},
