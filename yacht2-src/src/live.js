@@ -7,7 +7,7 @@ uniform sampler2D a,am,b,bm,n;uniform vec4 ta,tb;uniform vec4 pa,pb;uniform vec4
 vec2 N(vec2 u){return texture(n,u).xy*2.-1.;}
 vec3 S(sampler2D im,sampler2D mp,vec4 T,vec4 P,vec4 F_,vec4 G,vec4 H){
  vec2 u=T.xy+v*T.zw,q=u;                       // screen -> photo
- for(int i=0;i<5;i++)q=u+P.xy*(texture(mp,q).r-P.z);  // lean: near things move more than far ones
+ for(int i=0;i<3;i++)q=u+P.xy*(texture(mp,q).r-P.z);  // lean: near things move more than far ones
  vec3 m=texture(mp,q).rgb;vec2 w=vec2(0.);vec3 c;
  float per=F_.w<0.?1.:smoothstep(0.,1.,(q.y-F_.w)/(1.-F_.w))*.94+.06;
  if(m.g>.01&&P.w>0.){float k=P.w*m.g*per;

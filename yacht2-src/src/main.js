@@ -12,16 +12,16 @@ const SC={
  H:{id:'1775440624960-71ad77cde889',ar:.6486,f:[.5,.505],m:[.55,.45],z:1,lean:.03,flow:[-.02,.0,.1],hz:.545,w:1,tone:[1.02,1.06,1.16,.25],hide:[.447,.5035,.026,.0075]},
  E:{id:'1562281302-809108fd533c',ar:1.5,f:[.5,.6],m:[.66,.55],z:1,lean:.045,flow:[-.016,.002,.1],hz:.757,w:.9,tone:[1.0,1.04,1.08,0],hide:[.4225,.5895,.017,.019]}};
 for(const k in SC){const s=SC[k];s.T=new Float32Array(4);s.P=new Float32Array([0,0,.35,s.w]);s.F=new Float32Array([...s.flow,s.hz]);s.G=new Float32Array(s.tone);s.H=new Float32Array(s.hide||[9,9,.001,.001])}
-const cv=$('#view'),sq=$('#seq'),cx=sq.getContext('2d',{alpha:false});let E=null;try{E=engine(cv)}catch(e){console.warn(e)}if(!E)document.documentElement.classList.add('flat');
-let W=0,H=0,dpr=1;const cap=phone?1.5:1.5;dpr=min(devicePixelRatio||1,cap);
+const cv=$('#view'),sq=$('#seq'),cx=sq.getContext('2d',{alpha:false});const root=document.documentElement;let full=root.classList.contains('full')||still,E=null;if(still)root.classList.add('full');if(full)try{E=engine(cv)}catch(e){}if(!E){full=false;root.classList.remove('full')}
+let W=0,H=0,dpr=1;const cap=1.25;dpr=min(devicePixelRatio||1,cap);
 const img=(src,cors)=>new Promise((r,j)=>{const i=new Image;if(cors)i.crossOrigin='anonymous';i.decoding='async';i.onload=()=>i.decode().then(()=>r(i),()=>r(i));i.onerror=j;i.src=src});
-const want={};const need=k=>want[k]??=(async()=>{const s=SC[k];if(!E){s.ok=true;return}const[a,b]=await Promise.all([img(U(s.id,phone?1400:2400),1),img(`map${k}.webp`)]);const up=i=>createImageBitmap(i,{premultiplyAlpha:'none'}).catch(()=>i);s.tex=E.tex(await up(a));s.mtex=E.tex(b);s.ar=a.naturalWidth/a.naturalHeight;s.ok=true})().catch(()=>{want[k]=null;delete want[k]});
+const want={};const need=k=>want[k]??=(async()=>{const s=SC[k];if(!E){s.ok=true;return}const[a,b]=await Promise.all([img(U(s.id,2000),1),img(`map${k}.webp`)]);const up=i=>createImageBitmap(i,{premultiplyAlpha:'none'}).catch(()=>i);s.tex=E.tex(await up(a));s.mtex=E.tex(b);s.ar=a.naturalWidth/a.naturalHeight;s.ok=true})().catch(()=>{want[k]=null;delete want[k]});
 /* ---- flight frames, blended so 60 pictures look like a continuous move */
 const fr={d:[],m:[]},N={d:60,m:64};const getF=async(k,step)=>{for(let i=0;i<N[k];i+=step)if(!fr[k][i])await img(`f/${k}${String(i).padStart(2,'0')}.webp`).then(x=>fr[k][i]=x,()=>{})};
 const near=(a,i)=>{for(let d=0;d<64;d++){if(a[i-d])return a[i-d];if(a[i+d])return a[i+d]}};let lastQ='';
 const QW=(k,f)=>{const cover=max(W/1280,H/720),ph=W<821,w0=k==='m'?(ph?W*2.5/1280:cover*1.02):(ph?W*1.95/1280:cover),e=k==='d'?ss(.25,.7,f/59):0,s=lerp(w0,cover,e),ox=(k==='m'?.25:.22)*(ph?0:1)*(1-e)*W,y0=ph?lerp(k==='m'?0:H*.05,H/2-360*s,e):H/2-360*s;return[s,W/2-640*s+ox,y0]};
 function seq(k,f){const key=k+f.toFixed(2)+W+fr[k].length;if(key===lastQ)return;lastQ=key;const i=floor(f),t=f-i,a=near(fr[k],i),b=fr[k][min(N[k]-1,i+1)];if(!a)return;const[s,x,y]=QW(k,f),r=sq.width/W;cx.setTransform(r,0,0,r,0,0);cx.fillStyle='#000';cx.fillRect(0,0,W,H);cx.globalAlpha=1;cx.drawImage(a,x,y,1280*s,720*s);if(t>.02&&b){cx.globalAlpha=t;cx.drawImage(b,x,y,1280*s,720*s);cx.globalAlpha=1}if(k==='m'&&W<821){const h=720*s,G=cx.createLinearGradient(0,h*.62,0,h);G.addColorStop(0,'rgba(0,0,0,0)');G.addColorStop(1,'#000');cx.fillStyle=G;cx.fillRect(0,h*.62,W,h*.39)}}
-function size(){W=innerWidth;H=innerHeight;if(still)dpr=+(qs.get('dpr')||1);E&&E.size(round(W*dpr),round(H*dpr));const r=min(devicePixelRatio||1,1.5);sq.width=round(W*r);sq.height=round(H*r);lastQ=''}
+function size(){W=innerWidth;H=innerHeight;if(still)dpr=+(qs.get('dpr')||1);E&&E.size(round(W*dpr),round(H*dpr));const r=min(devicePixelRatio||1,1.25);sq.width=round(W*r);sq.height=round(H*r);lastQ=''}
 /* ---- scroll */
 const stops=$$('[data-shot]');let marks=[];
 const measure=()=>marks=stops.map(e=>{const r=e.getBoundingClientRect(),t=r.top+scrollY,pin=e.dataset.pin;return pin?{k:e.dataset.shot,a:max(0,t),b:t+r.height-H}:{k:e.dataset.shot,a:max(0,t+r.height/2-H/2),b:max(0,t+r.height/2-H/2)}});
@@ -48,7 +48,6 @@ function frame(dt){clock+=dt;const kT=where(scrollY);k+=(kT-k)*(calm||still?1:1-
  sq.style.opacity=op;sq.style.visibility=op>0?'visible':'hidden';
  const dm=lerp(+(stops[i].dataset.dim||1),+(stops[i+1].dataset.dim||1),f);
  if(E){let sa=SC[A],sb=B&&SC[B];if(!sa?.ok&&sb?.ok){sa=sb;sb=null}if(sb&&!sb.ok)sb=null;if(sa?.ok&&op<1)E.draw(sa,A===B?null:sb,x,still?6:clock,wh,dm);}
- else{const s=SC[B&&x>.5?B:A];if(s&&cv.dataset.s!==s.id){cv.dataset.s=s.id;$('#still').style.backgroundImage=`url(${U(s.id,1800)})`}$('#still').style.filter=`brightness(${dm})`}
  // preload what comes next
  for(const q of[i,i+1,i+2])if(marks[q]&&gl(marks[q].k))need(marks[q].k);if(i>=4&&!fr.m.length){fr.m.length=0;getF('m',4).then(()=>getF('m',2)).then(()=>getF('m',1)).then(()=>lastQ='')}
  // pinned labels
@@ -61,14 +60,21 @@ $$('[data-part]').forEach(e=>e.addEventListener('click',()=>openPart(e.dataset.p
 /* ---- page bits */
 const go=t=>{const r=t.getBoundingClientRect();scrollTo({top:scrollY+r.top+(t.dataset.pin?0:r.height>H?0:(r.height-H)/2),behavior:calm?'auto':'smooth'})};
 $$('a[href^="#"]').forEach(a=>a.addEventListener('click',e=>{const t=$(a.getAttribute('href'));if(!t)return;e.preventDefault();go(t);if(a.dataset.ev)track(a.dataset.ev);if(a.dataset.yacht)$('#yacht').value=a.dataset.yacht}));$$('[data-track]').forEach(e=>e.addEventListener('click',()=>track(e.dataset.track)));
-$$('[data-dest]').forEach(e=>e.addEventListener('click',()=>{const d=DEST[+e.dataset.dest];mT=cl((d.lo+72)/2.6,0,56);$$('[data-dest]').forEach(o=>o.setAttribute('aria-pressed',o===e));track('destination_view',{name:d.n});$('#where-to').value=d.n}));
+$$('[data-dest]').forEach(e=>e.addEventListener('click',()=>{const d=DEST[+e.dataset.dest];mT=cl((d.lo+72)/2.6,0,56);$$('[data-dest]').forEach(o=>o.setAttribute('aria-pressed',o===e));if(!full){const g=$('#globe'),n=`f/m${String(round(mT)).padStart(2,'0')}.webp`,t=new Image;t.onload=()=>g.src=n;t.src=n}track('destination_view',{name:d.n});$('#where-to').value=d.n}));
 const rail=$$('#rail a'),io=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting)rail.forEach(a=>a.dataset.r===e.target.dataset.rail?a.setAttribute('aria-current','true'):a.removeAttribute('aria-current'))}),{rootMargin:'-49% 0px -49% 0px'});$$('[data-rail]').forEach(e=>io.observe(e));
 const fm=$('#form'),err=(f,m)=>{$('#e-'+f.id).textContent=m;f.setAttribute('aria-invalid',m?'true':'false');return m},check=f=>err(f,f.id==='email'?(!f.value.trim()?'Enter your email so we can reply.':/^\S+@\S+\.\S+$/.test(f.value.trim())?'':'That email looks incomplete. Check for an @ and a domain.'):f.value.trim()?'':'Enter your name.');
 ['name','email'].forEach(i=>$('#'+i).addEventListener('blur',e=>e.target.value&&check(e.target)));let begun=false;fm.addEventListener('input',()=>{if(!begun){begun=true;track('inquiry_start')}});
 fm.addEventListener('submit',e=>{e.preventDefault();const bad=['name','email'].map(i=>$('#'+i)).filter(check);if(bad.length){bad[0].focus();return}track('inquiry_sent',{yacht:$('#yacht').value,destination:$('#where-to').value});$('#done-name').textContent=$('#name').value.trim().split(' ')[0];fm.hidden=true;$('#done').hidden=false;$('#done').focus()});$('#again').onclick=()=>{fm.hidden=false;$('#done').hidden=true;fm.reset();begun=false};
 /* ---- start */
 addEventListener('resize',()=>{size();measure()});size();measure();document.fonts.ready.then(measure);
-(async()=>{if(E)E.noise(E.tex(await img('waven.webp'),1));k=where(scrollY);await getF('d',60);lastQ='';html.classList.add('on');
- if(!still){let last=performance.now(),slow=0,n=0;const loop=now=>{requestAnimationFrame(loop);const dt=min(.08,(now-last)/1000);last=now;if(document.hidden)return;frame(dt);n++;if(dt>.024)slow++;if(n===50){if(slow>22&&dpr>.8){dpr=max(.75,dpr*.82);size()}n=slow=0}};requestAnimationFrame(loop)}
+/* plain website: no loop, no canvas, native scrolling */
+const drop=()=>{if(!full)return;const i=round(where(scrollY)),e=stops[i];full=false;root.classList.remove('full');requestAnimationFrame(()=>e.scrollIntoView())};cv.addEventListener('webglcontextlost',drop);
+if(full)(async()=>{if(E)E.noise(E.tex(await img('waven.webp'),1));k=where(scrollY);await getF('d',60);lastQ='';html.classList.add('on');
+ if(!still){let last=performance.now(),slow=0,n=0,odd=0,busy=0,bad=0,ly=-1,lx=0;const loop=now=>{if(!full)return;requestAnimationFrame(loop);if(document.hidden){last=now;return}
+  const gap=now-last,moving=scrollY!==ly||abs(L.tx-lx)>.001||drag||abs(Z.t-Z.v)>.01||abs(mT-mf)>.05;ly=scrollY;lx=L.tx;busy=moving?30:max(0,busy-1);
+  if(D.open&&abs(Z.t-Z.v)<.004)return last=now;            // panel covers the yacht: rest
+  if(!busy&&gap<28)return;                                 // nobody is moving: the water runs at half rate
+  last=now;frame(min(.08,gap/1000));if(busy){n++;if(gap>24)slow++}
+  if(n===30){if(slow>12){if(dpr>.72){dpr=max(.7,dpr*.8);size()}else if(++bad>3)return drop()}else bad=0;n=slow=0}};requestAnimationFrame(loop)}
  getF('d',6).then(()=>getF('d',2)).then(()=>getF('d',1)).then(()=>lastQ='');need('T').then(()=>need('B'));if(still){await getF('d',1);await getF('m',1);await Promise.all(Object.keys(SC).map(need));html.classList.add('ready')}})();
 window.__d={go(kk,o={}){const i=floor(kk),f=kk-i,a=marks[i],b=marks[min(i+1,marks.length-1)];scrollTo(0,f?lerp(a.b,b.a,f):lerp(a.a,a.b,o.p??.4));if(o.lx!=null)L.tx=o.lx;L.x=L.tx;lastQ='';frame(.016);frame(.016)},marks:()=>marks,dpr:()=>dpr,SC};
