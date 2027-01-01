@@ -10,27 +10,21 @@ import torch.nn.functional as F
 from torch.utils.data import Dataset, DataLoader
 from torch import nn
 
-# Temp directory fix (Windows)
-os.environ['TMP'] = 'C:\\temp'
-os.environ['TEMP'] = 'C:\\temp'
-os.makedirs('C:\\temp', exist_ok=True)
-
 # Config
 IMAGE_SIZE = 192
 BATCH_SIZE = 4
-EPOCHS = 20
+EPOCHS = int(os.getenv("EPOCHS", "20"))
 DEVICE = torch.device("cuda" if torch.cuda.is_available() else "cpu")
 
-BASE_DIR = r"C:\\New folder (12)"
-MODEL_DIR = os.path.join(BASE_DIR, "model")
-DATA_ROOT = os.path.join(BASE_DIR, "dataset_png_proper_split")
-os.makedirs(MODEL_DIR, exist_ok=True)
+MODEL_DIR = os.getenv("MODEL_DIR", "model")
+DATA_ROOT = os.getenv("BRATS_SPLIT_DIR", "dataset_png_proper_split")
 
 criterion = nn.BCEWithLogitsLoss()
 
 # ------------------------- DATASET -------------------------
 class BrainTumorDataset(Dataset):
     def __init__(self, root_dir, augment=False):
+        self.augment = augment
         self.modalities = ["flair", "t1", "t1ce", "t2"]
         self.slice_paths = []
 
@@ -57,7 +51,7 @@ class BrainTumorDataset(Dataset):
         image = np.stack(images, axis=0).astype(np.float32)
         mask = cv2.imread(paths["seg"], cv2.IMREAD_GRAYSCALE)
 
-        if random.random() > 0.5:
+        if self.augment and random.random() > 0.5:
             image = np.flip(image, axis=2).copy()
             mask = np.flip(mask, axis=1).copy()
 
@@ -134,6 +128,7 @@ class UNet(nn.Module):
 
 # ------------------------- TRAIN -------------------------
 def train():
+    os.makedirs(MODEL_DIR, exist_ok=True)
     train_dataset = BrainTumorDataset(os.path.join(DATA_ROOT, "train"), augment=True)
     train_loader = DataLoader(train_dataset, batch_size=BATCH_SIZE, shuffle=True, num_workers=4)
 

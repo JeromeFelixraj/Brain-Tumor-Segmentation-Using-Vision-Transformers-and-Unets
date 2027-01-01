@@ -1,5 +1,7 @@
 import sys
 import os
+import re
+from glob import glob
 import torch
 import cv2
 import numpy as np
@@ -115,20 +117,11 @@ class BrainTumorSegmentationApp(QWidget):
         try:
             self.model = UNet().to(DEVICE)
 
-            # --- Robust path resolution (fix for C: vs D:) ---
-            base_dir = os.path.dirname(os.path.abspath(__file__))
-            resolved_model_dir = MODEL_DIR if os.path.isabs(MODEL_DIR) else os.path.join(base_dir, MODEL_DIR)
-            model_path = os.path.join(resolved_model_dir, "epoch_1.pth")
-
-            # If not found, also try replacing C: with D:
-            if not os.path.exists(model_path) and model_path.startswith("C:"):
-                alt_path = "D:" + model_path[2:]
-                if os.path.exists(alt_path):
-                    model_path = alt_path
-            # --------------------------------------------------
-
-            if not os.path.exists(model_path):
-                raise FileNotFoundError(f"Model file not found at {model_path}")
+            # Use the most recent training epoch
+            checkpoints = glob(os.path.join(MODEL_DIR, "epoch_*.pth"))
+            if not checkpoints:
+                raise FileNotFoundError(f"No epoch_*.pth file in {os.path.abspath(MODEL_DIR)}")
+            model_path = max(checkpoints, key=lambda p: int(re.search(r"epoch_(\d+)", p).group(1)))
             
             self.model.load_state_dict(torch.load(model_path, map_location=DEVICE))
             self.model.eval()

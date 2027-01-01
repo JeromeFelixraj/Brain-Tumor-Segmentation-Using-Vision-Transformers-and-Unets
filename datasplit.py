@@ -3,8 +3,8 @@ import shutil
 from sklearn.model_selection import train_test_split
 
 # ================= CONFIG =================
-INPUT_DIR = r"D:\New folder (12)\dataset_png"  # Root folder
-OUTPUT_DIR = r"D:\New folder (12)\dataset_png_proper_split"
+INPUT_DIR = os.getenv("BRATS_PNG_DIR", "dataset_png")
+OUTPUT_DIR = os.getenv("BRATS_SPLIT_DIR", "dataset_png_proper_split")
 TEST_RATIO = 0.15  # 15% for test
 VAL_RATIO = 0.15   # 15% of remaining for validation
 RANDOM_SEED = 42
@@ -35,11 +35,11 @@ for pid, split, path in patients:
 
 # Step 3: Split patients
 all_pids = list(patient_dict.keys())
-train_pids, test_pids = train_test_split(
+trainval_pids, test_pids = train_test_split(
     all_pids, test_size=TEST_RATIO, random_state=RANDOM_SEED
 )
-val_pids, test_pids = train_test_split(
-    test_pids, test_size=VAL_RATIO, random_state=RANDOM_SEED
+train_pids, val_pids = train_test_split(
+    trainval_pids, test_size=VAL_RATIO, random_state=RANDOM_SEED
 )
 
 # Step 4: Create new clean split
