@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Handoff: two AI agents that check each other</title>
+<meta name="description" content="A working demo of a research agent and a checking agent with typed handoffs, quote checks, retries and a cost limit.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23182449'/%3E%3Cpath d='M6 12h13M13 20h13' stroke='%23fff' stroke-width='5' stroke-linecap='round'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@75..125,400..750&display=swap" rel="stylesheet">
+<style>
+:root{--ink:#182449;--soft:#55607f;--line:#d5dbe8;--paper:#fff;--field:#eef1f7;--res:#2a55d4;--res-bg:#e7edfd;--chk:#0c7a63;--chk-bg:#dff3ed;--hit:#b3261e;--hit-bg:#fdeae8;--gold:#ffd24a}
+*{box-sizing:border-box;margin:0}
+html{scroll-behavior:smooth}
+body{font:400 16px/1.5 Archivo,system-ui,sans-serif;color:var(--ink);background:var(--field)}
+button,textarea,select{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+a{color:var(--res)}
+.wrap{max-width:1180px;margin:0 auto;padding:0 24px}
+header{background:var(--ink);color:#fff}
+header .wrap{display:flex;align-items:center;gap:28px;height:60px}
+.logo{display:flex;align-items:center;gap:10px;font-weight:700;font-size:19px;font-stretch:112%}
+.logo svg{display:block}
+header nav{margin-left:auto;display:flex;gap:22px}
+header nav a{white-space:nowrap;color:#cdd5ea;text-decoration:none;font-size:15px}header nav a:hover{color:#fff}
+.hero{background:var(--ink);color:#fff;padding:34px 0 92px}
+h1{font-size:clamp(30px,4.3vw,50px);line-height:1.08;font-weight:700;font-stretch:112%;letter-spacing:-.015em;max-width:19ch;text-wrap:balance}
+.hero p{color:#cdd5ea;font-size:18px;max-width:60ch;margin-top:14px}
+.bench{display:grid;grid-template-columns:340px 1fr;background:var(--paper);border-radius:14px;margin-top:-62px;box-shadow:0 18px 50px -22px #18244966;overflow:hidden}
+.ask{padding:24px;border-right:1px solid var(--line);display:flex;flex-direction:column;gap:20px}
+.ask h2,.answer h2{font-size:16px;font-weight:650}
+textarea{width:100%;min-height:96px;resize:vertical;border:1.5px solid #aab4cc;border-radius:8px;padding:11px 12px;background:#fff;margin-top:8px;line-height:1.45}
+.samples{display:flex;flex-direction:column;gap:2px;margin-top:6px}
+.samples button{text-align:left;border:0;background:none;padding:7px 10px;border-radius:7px;font-size:15px;line-height:1.35;color:var(--soft)}
+.samples button:hover{background:var(--field);color:var(--ink)}
+.samples button[aria-pressed=true]{background:var(--res-bg);color:var(--ink);font-weight:550}
+fieldset{border:0;padding:0}legend{font-size:16px;font-weight:650;padding:0;margin-bottom:6px}
+.fault{display:flex;gap:10px;align-items:flex-start;padding:6px 0;font-size:15px;line-height:1.35;cursor:pointer}
+.fault input{accent-color:var(--hit);width:17px;height:17px;margin-top:2px;flex:none}
+.fault input[value=none]{accent-color:var(--res)}
+.go{background:var(--res);color:#fff;border:0;border-radius:8px;padding:12px;font-weight:650;width:100%}
+.go:hover{background:#1f45b4}.go:disabled{background:#8d9bc4;cursor:progress}
+.small{font-size:14px;color:var(--soft)}
+.stage{padding:24px 26px 30px;min-width:0}
+.answer{min-height:112px}
+.answer .big{font-size:21px;line-height:1.38;font-weight:550;margin-top:6px;max-width:62ch}
+.verdict{display:inline-flex;align-items:center;gap:7px;font-weight:650;font-size:15px}
+.verdict i{width:10px;height:10px;border-radius:50%;background:currentColor}
+.v-ok{color:var(--chk)}.v-stop{color:var(--hit)}.v-run{color:var(--res)}
+.v-run i{animation:pulse 1s infinite alternate}@keyframes pulse{to{opacity:.25}}
+.proof{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.proof button{border:1px solid var(--line);background:#fff;border-radius:7px;padding:5px 10px;font-size:14px;text-align:left}
+.proof button:hover,.proof button[aria-expanded=true]{border-color:var(--res);background:var(--res-bg)}
+.source{background:var(--field);border-radius:9px;padding:14px 16px;margin-top:10px;font-size:15px;max-width:74ch}
+.source b{display:block;margin-bottom:3px}mark{background:var(--gold);color:inherit;padding:1px 2px;border-radius:2px}
+.spent{margin-top:14px;font-size:15px;color:var(--soft)}.spent b{color:var(--ink);font-weight:650;font-variant-numeric:tabular-nums}
+.lanes{margin-top:22px;position:relative;display:grid;grid-template-columns:1fr 1fr;border-top:1px solid var(--line);padding-top:14px}
+.lanes::before,.lanes::after{content:"";position:absolute;top:50px;bottom:0;width:10px;border-radius:5px}
+.lanes::before{left:0;background:var(--res-bg)}.lanes::after{right:0;background:var(--chk-bg)}
+.lane-h{font-weight:650;padding:0 0 10px;color:var(--res)}.lane-h+.lane-h{color:var(--chk);text-align:right}
+.steps{grid-column:1/-1;list-style:none;padding:0;display:flex;flex-direction:column;gap:9px}
+.step{position:relative;width:min(66%,440px);z-index:1;animation:in .3s ease-out both}
+@keyframes in{from{opacity:0;transform:translateX(var(--from,-14px))}}
+.step .card{border-radius:9px;padding:10px 14px 11px}
+.step h3{font-size:15.5px;font-weight:650;line-height:1.3;display:flex;justify-content:space-between;gap:12px}
+.step time{font-weight:400;font-size:13.5px;color:var(--soft);font-variant-numeric:tabular-nums;flex:none}
+.step p{font-size:14.5px;line-height:1.42;margin-top:2px;overflow-wrap:anywhere}
+.researcher{margin-left:0}.researcher .card{background:var(--res-bg)}
+.checker{margin-left:auto;--from:14px}.checker .card{background:var(--chk-bg)}
+.code{margin:0 auto;--from:0}.code .card{background:#fff;border:1.5px solid var(--line)}
+.step.caught .card,.step.stopped .card{background:var(--hit-bg);border:1.5px solid #eba9a4}
+.step.caught h3,.step.stopped h3{color:var(--hit)}
+.step.fixed h3::before{content:"";width:14px;height:14px;flex:none;margin:3px -4px 0 0;background:var(--chk);clip-path:polygon(14% 44%,0 60%,38% 96%,100% 20%,84% 6%,37% 64%)}
+.step.fixed h3 span{margin-right:auto}
+details{margin-top:5px;font-size:14px}summary{cursor:pointer;color:var(--soft)}
+pre{white-space:pre-wrap;overflow-wrap:anywhere;font:13px/1.45 ui-monospace,Menlo,Consolas,monospace;background:#ffffffb3;border-radius:6px;padding:9px;margin-top:5px;max-height:220px;overflow:auto}
+section.more{padding:64px 0 0}
+.more h2{font-size:30px;line-height:1.15;font-weight:700;font-stretch:112%;letter-spacing:-.01em;max-width:24ch}
+.map{width:100%;border-collapse:collapse;margin-top:22px;background:#fff;border-radius:12px;overflow:hidden}
+.map th,.map td{text-align:left;vertical-align:top;padding:15px 18px;border-bottom:1px solid var(--line);font-size:16px}
+.map tr:last-child>*{border-bottom:0}.map thead th{font-size:14.5px;color:var(--soft);font-weight:550}
+.map tbody th{width:30%;font-weight:650}.map button{border:0;background:none;color:var(--res);text-decoration:underline;padding:0;text-align:left}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:44px;align-items:start}.two>*{min-width:0}
+.two p{margin-top:12px;max-width:56ch}
+.try{background:var(--ink);color:#fff;border-radius:12px;padding:20px}
+.try label{font-size:15px}.try .row{display:flex;gap:10px;margin-top:7px}
+.try select{flex:1;min-width:0;border-radius:7px;border:0;padding:10px;background:#fff;color:var(--ink)}
+.try button{border:0;border-radius:7px;background:var(--gold);color:var(--ink);font-weight:650;padding:10px 16px}
+.try pre{background:#0f1833;color:#dbe3f7;max-height:280px}
+code{font:14px ui-monospace,Menlo,Consolas,monospace;overflow-wrap:anywhere}
+footer{padding:54px 0 40px;color:var(--soft);font-size:15px}
+@media(max-width:860px){.bench{grid-template-columns:1fr;margin-top:-64px}.ask{border-right:0;border-bottom:1px solid var(--line)}.two{grid-template-columns:1fr;gap:24px}.stage{padding:22px 18px 26px}
+.map thead{display:none}.map tr{display:block;border-bottom:1px solid var(--line);padding:12px 0}.map th,.map td{display:block;width:auto!important;border:0;padding:3px 16px}}
+@media(max-width:560px){.wrap{padding:0 14px}header nav{gap:14px}header nav a{font-size:14px}header nav a:first-child{display:none}.hero p{font-size:17px}.step{width:88%}.answer .big{font-size:19px}.lanes::before,.lanes::after{width:6px}.ask{padding:20px 18px}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;scroll-behavior:auto!important}}
+</style>
+</head>
+<body>
+<header><div class="wrap"><div class="logo"><svg width="30" height="20" viewBox="0 0 30 20" aria-hidden="true"><path d="M4 5h14" stroke="#7fa0ff" stroke-width="6" stroke-linecap="round"/><path d="M12 15h14" stroke="#5fd3b6" stroke-width="6" stroke-linecap="round"/></svg>Handoff</div>
+<nav><a href="#phase">What it covers</a><a href="#tools">Use it from Claude</a></nav></div></header>
+<div class="hero"><div class="wrap"><h1>Two agents. Nothing gets past unchecked.</h1>
+<p>One agent researches, the other checks. Ask a question, then break something on purpose and watch the handoff recover.</p></div></div>
+
+<main class="wrap">
+<div class="bench" id="demo">
+ <form class="ask" id="form">
+  <div><h2><label for="q">Ask about an order or a policy</label></h2>
+   <textarea id="q" maxlength="400"></textarea>
+   <div class="samples" id="samples" aria-label="Sample questions"></div></div>
+  <fieldset id="faults"><legend>Break something</legend></fieldset>
+  <div><button class="go" id="go">Run the agents</button>
+  <p class="small" id="note" style="margin-top:8px" aria-live="polite"></p></div>
+ </form>
+ <div class="stage">
+  <div class="answer" id="answer" aria-live="polite"></div>
+  <div class="lanes"><div class="lane-h">Research agent</div><div class="lane-h">Checking agent</div><ol class="steps" id="steps"></ol></div>
+ </div>
+</div>
+
+<section class="more" id="phase"><h2>What each part does, and where to see it</h2>
+<table class="map"><thead><tr><th>Part</th><th>How it works here</th><th>See it happen</th></tr></thead><tbody>
+<tr><th>Reliable handoffs</th><td>Every message between agents has a fixed JSON shape. If a reply is broken, the agent gets the exact error back and tries again.</td><td><button data-fault="cut_off">Cut a reply off halfway</button></td></tr>
+<tr><th>Accurate search</th><td>Documents are filtered by year, then reranked. Every quote must appear word for word in its source, and plain code checks that.</td><td><button data-fault="false_quote">Change a number in a quote</button></td></tr>
+<tr><th>Lookup tool over MCP</th><td>Order details come from a read-only tool that needs a token. If it fails, the agent waits and tries up to 3 times.</td><td><button data-fault="lookup_down">Take the order system down</button></td></tr>
+<tr><th>Cost control</th><td>Each call is priced before it runs. A small model does the research and a larger one checks. If the next call could pass the limit, the run stops.</td><td><button data-fault="budget">Set a very low limit</button></td></tr>
+</tbody></table></section>
+
+<section class="more two" id="tools"><div><h2>Claude can use the same tools</h2>
+<p>The order lookup and policy search also run as an MCP server. Connect a client that can send a token, and it can use both.</p>
+<p>Address: <code id="addr"></code><br>Header: <code>Authorization: Bearer demo-read-only</code></p>
+<p class="small">The token is public because every order here is made up. A real one would stay private.</p></div>
+<div class="try"><label for="call">Send a real request to the server</label>
+<div class="row"><select id="call"><option value="list">List the tools</option><option value="4471">Look up order 4471</option><option value="9999">Look up an order that doesn't exist</option><option value="noauth">Call it without the token</option></select><button id="send" type="button">Send</button></div>
+<pre id="rpc" aria-live="polite">The reply will show here.</pre></div></section>
+</main>
+<footer><div class="wrap">Northlane Supply, its policies and its orders are made up for this demo. Please don't enter private information. Built by Jerome Felixraj.</div></footer>
+
+<script>
+const $=s=>document.querySelector(s),el=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e};
+const SAMPLES=["Order 4471 arrived damaged. Until when can they report it, and who pays to send it back?","Can the customer on order 4471 still return it if they changed their mind?","Can order 4502 be returned because the customer no longer needs it?","Can order 4519 still be cancelled for free?","Do we give a student discount?"];
+const FAULTS=[["none","Nothing, run it normally"],["cut_off","Cut an agent's reply off halfway"],["false_quote","Change a number in a quote"],["lookup_down","Take the order system down"],["budget","Set a very low cost limit"]];
+let saved={},busy=false,token=0;
+const q=$("#q"),fault=()=>$("input[name=f]:checked").value,wait=ms=>new Promise(r=>setTimeout(r,ms));
+SAMPLES.forEach(s=>{const b=el("button","",s);b.type="button";b.onclick=()=>{q.value=s;mark();play()};$("#samples").append(b)});
+FAULTS.forEach(([v,t],i)=>{const l=el("label","fault"),r=el("input");r.type="radio";r.name="f";r.value=v;r.checked=!i;r.onchange=()=>{mark();play()};l.append(r,el("span","",t));$("#faults").append(l)});
+const key=()=>fault()+"|"+q.value.trim();
+function mark(){document.querySelectorAll("#samples button").forEach(b=>b.setAttribute("aria-pressed",b.textContent===q.value.trim()));
+ const s=saved[key()];$("#go").textContent=s?"Run it again live":"Run the agents";
+ $("#note").textContent=s?"Showing a saved run of the real agents.":"Runs live. Usually 5 to 20 seconds."}
+q.oninput=mark;
+function status(kind,text){const v=el("div","verdict v-"+kind);v.append(el("i"),document.createTextNode(text));return v}
+function clear(msg){$("#steps").replaceChildren();$("#answer").replaceChildren(status("run",msg))}
+function addStep(s){const li=el("li",`step ${s.who} ${s.state}`),c=el("div","card"),h=el("h3");h.append(el("span","",s.title),el("time","",s.at.toFixed(1)+" s"));c.append(h);
+ if(s.detail)c.append(el("p","",s.detail));
+ if(s.data){const d=el("details");d.append(el("summary","",s.data.received?"See the broken reply":"See the data"),el("pre","",s.data.received||JSON.stringify(s.data,null,2)));c.append(d)}
+ li.append(c);$("#steps").append(li)}
+function showAnswer(r){const a=$("#answer"),k=r.status;
+ const head={accepted:["ok","Checked and accepted"],no_answer:["ok","Checked: the documents don't say"],needs_person:["stop","Needs a person"],stopped:["stop","Stopped at the cost limit"]}[k];
+ a.replaceChildren(status(...head),el("p","big",r.answer));
+ if(r.claims.length){const p=el("div","proof"),box=el("div");
+  r.claims.forEach(c=>{const src=(r.sources||[]).find(s=>s.id===c.source_id);if(!src)return;const b=el("button","",c.text);b.type="button";b.setAttribute("aria-expanded","false");
+   b.onclick=()=>{const open=b.getAttribute("aria-expanded")==="true";p.querySelectorAll("button").forEach(x=>x.setAttribute("aria-expanded","false"));box.replaceChildren();if(open)return;b.setAttribute("aria-expanded","true");
+    const s=el("div","source");s.append(el("b","",src.title));const i=src.text.toLowerCase().indexOf(c.quote.toLowerCase().replace(/[\s.]+$/,""));
+    if(i<0)s.append(src.text);else{const n=c.quote.replace(/[\s.]+$/,"").length;s.append(src.text.slice(0,i),el("mark","",src.text.slice(i,i+n)),src.text.slice(i+n))}box.append(s)};p.append(b)});
+  a.append(p,box)}
+ const s=el("p","spent");s.append("Cost ",el("b","","$"+r.cost.toFixed(5))," of a ",el("b","","$"+r.limit.toFixed(4))," limit, ",el("b","",r.calls+(r.calls===1?" AI call":" AI calls")),", ",el("b","",(r.tokens_in+r.tokens_out).toLocaleString("en-US"))," tokens, ",el("b","",r.seconds.toFixed(1)+" seconds"));a.append(s)}
+async function play(){const r=saved[key()];if(busy)return;const me=++token;
+ if(!r){clear("Ready");$("#answer").replaceChildren(el("h2","","Ready when you are"),el("p","small","Select Run the agents to see this one live."));return}
+ clear("Replaying a saved run");
+ for(const s of r.steps){await wait(matchMedia("(prefers-reduced-motion:reduce)").matches?0:420);if(me!==token)return;addStep(s)}
+ if(me===token)showAnswer(r)}
+$("#form").onsubmit=async e=>{e.preventDefault();if(busy)return;const text=q.value.trim();if(text.length<5){$("#note").textContent="Type a question first.";q.focus();return}
+ busy=true;token++;$("#go").disabled=true;$("#go").textContent="Agents are working";clear("Agents are working");$("#note").textContent="Running live.";let ok=false;
+ if(innerWidth<860)$(".stage").scrollIntoView();
+ try{const res=await fetch("/api/ask",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({question:text,fault:fault()})});
+  if(!res.ok)throw Error((await res.json()).detail);
+  const rd=res.body.getReader(),dec=new TextDecoder();let buf="";
+  for(;;){const{done,value}=await rd.read();if(done)break;buf+=dec.decode(value,{stream:true});let i;
+   while((i=buf.indexOf("\n"))>=0){const m=JSON.parse(buf.slice(0,i));buf=buf.slice(i+1);if(m.type==="step")addStep(m.step);else if(m.type==="error")throw Error(m.detail);else{showAnswer(m.run);window.lastRun=m.run;ok=true}}}
+  if(!ok)throw Error("The connection closed early. Please try again.")}
+ catch(err){$("#answer").replaceChildren(status("stop","That run didn't finish"),el("p","big",err.message||"Please try again."))}
+ busy=false;$("#go").disabled=false;mark();$("#note").textContent=ok?"That was a live run.":""};
+document.querySelectorAll("[data-fault]").forEach(b=>b.onclick=()=>{$(`input[value=${b.dataset.fault}]`).checked=true;q.value=SAMPLES[0];mark();$("#demo").scrollIntoView();play()});
+$("#addr").textContent=location.origin+"/mcp";
+$("#send").onclick=async()=>{const v=$("#call").value,h={"content-type":"application/json",accept:"application/json, text/event-stream"};if(v!=="noauth")h.authorization="Bearer demo-read-only";
+ const body={jsonrpc:"2.0",id:1,...(v==="list"||v==="noauth"?{method:"tools/list"}:{method:"tools/call",params:{name:"lookup_order",arguments:{order_id:v}}})};
+ try{const r=await fetch("/mcp",{method:"POST",headers:h,body:JSON.stringify(body)}),j=await r.json();$("#rpc").textContent=`HTTP ${r.status}\n`+JSON.stringify(j.result?.structuredContent||j.result?.tools?.map(t=>({name:t.name,description:t.description}))||j,null,2)}catch{$("#rpc").textContent="The server did not answer. Please try again."}};
+q.value=SAMPLES[0];
+fetch("/runs.json").then(r=>r.ok?r.json():{}).then(j=>{saved=j}).catch(()=>{}).finally(()=>{mark();play()});
+</script>
+</body>
+</html>
