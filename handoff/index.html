@@ -122,7 +122,7 @@ footer{padding:54px 0 40px;color:var(--soft);font-size:15px}
 <table class="map"><thead><tr><th>Part</th><th>How it works here</th><th>See it happen</th></tr></thead><tbody>
 <tr><th>Reliable handoffs</th><td>Every message between agents has a fixed JSON shape. If a reply is broken, the agent gets the exact error back and tries again.</td><td><button data-fault="cut_off">Cut a reply off halfway</button></td></tr>
 <tr><th>Accurate search</th><td>Documents are filtered by year, then reranked. Every quote must appear word for word in its source, and plain code checks that.</td><td><button data-fault="false_quote">Change a number in a quote</button></td></tr>
-<tr><th>Lookup tool over MCP</th><td>Order details come from a read-only tool that needs a token. If it fails, the agent waits and tries up to 3 times.</td><td><button data-fault="lookup_down">Take the order system down</button></td></tr>
+<tr><th>Lookup tool over MCP</th><td>Order details come from a read-only tool. Claude can call the same tool over MCP with a token. If it fails, the agent waits and tries up to 3 times.</td><td><button data-fault="lookup_down">Take the order system down</button></td></tr>
 <tr><th>Cost control</th><td>Each call is priced before it runs. A small model does the research and a larger one checks. If the next call could pass the limit, the run stops.</td><td><button data-fault="budget">Set a very low limit</button></td></tr>
 </tbody></table></section>
 
