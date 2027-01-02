@@ -111,4 +111,7 @@ form{display:grid;gap:16px}form.sb{display:flex}.fld{display:block}.fld span{fon
 .results{display:block}.results .top{padding:12px 16px}.results .list{padding:18px 16px 50px}.mapcol{display:none}.mob .btn:last-child{display:flex}.mob .btn{flex:1}.maponly .cards,.maponly .list>.row{display:none}.maponly .list{padding-bottom:0}.maponly .mapcol{display:block;position:relative;top:0;height:calc(100svh - 230px)}.top .sb{flex-wrap:wrap}.top .sb .btn{min-width:48px;padding:0 13px}.top .sb .btn span{display:none}.top .sb .f{padding:5px 8px 3px}
 .ph-grid{grid-template-columns:1fr 1fr;grid-template-rows:230px 110px}.ph-grid .main{grid-row:auto;grid-column:1/-1}.side{position:static}.dist{grid-template-columns:1fr;gap:12px}.nums{grid-template-columns:1fr 1fr}.q{flex-direction:column;align-items:stretch;gap:14px}.own{padding:26px 22px}.in{padding:16px 18px 22px}.hb li{grid-template-columns:130px 1fr 24px}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
-.ph-grid:has(:only-child){grid-template-columns:1fr}
+.ph-grid:has(>:only-child){grid-template-columns:1fr}
+.wrap>h1+.guides,.wrap>h1+.cards,.wrap>h1+.panel{margin-top:26px}
+@media(min-width:821px){.hero .ask{z-index:600}}
+@media(min-width:821px) and (max-height:830px){.hero{min-height:590px}.ask{top:22px;padding:22px 28px 20px}.ask h1{font-size:2.8rem}.ask>p{margin:10px 0 14px;font-size:1.02rem}.ask .chips{margin-top:12px}.ask .chips a:last-child{display:none}.time{bottom:28px;padding:10px 22px 8px}}
