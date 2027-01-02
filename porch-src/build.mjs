@@ -1,0 +1,10 @@
+import { build } from "esbuild"; import fs from "fs";
+const b64=f=>"data:font/woff2;base64,"+fs.readFileSync(f).toString("base64"), F="node_modules/@fontsource-variable/";
+const r=await build({entryPoints:["src/App.tsx"],bundle:true,minify:true,write:false,format:"iife",jsx:"automatic",define:{"process.env.NODE_ENV":'"production"'},target:"es2020",charset:"utf8"});
+let css=fs.readFileSync("node_modules/leaflet/dist/leaflet.css","utf8").replace(/url\(images\/[^)]+\)/g,"none")+fs.readFileSync("src/app.css","utf8").replace("FONT_FAM",b64(F+"familjen-grotesk/files/familjen-grotesk-latin-wght-normal.woff2")).replace("FONT_ATK",b64(F+"atkinson-hyperlegible-next/files/atkinson-hyperlegible-next-latin-wght-normal.woff2"));
+css=(await build({stdin:{contents:css,loader:"css"},minify:true,write:false,target:"es2020",supported:{nesting:true}})).outputFiles[0].text;
+const icon="data:image/svg+xml,"+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><rect width="32" height="32" rx="7" fill="#10302b"/><path d="M8 27V14a8 8 0 0 1 16 0v13z" fill="#ffb938"/><path d="M16 6v21M8 16h16" stroke="#10302b" stroke-width="2"/></svg>');
+fs.mkdirSync("dist",{recursive:true});
+fs.writeFileSync("dist/index.html",`<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Porchlight: local businesses your neighbors trust</title><meta name="description" content="Find a local business and see who is open right now. A sample directory and reviews platform."><meta name="robots" content="noindex"><meta name="theme-color" content="#10302b"><link rel="icon" href="${icon}"><link rel="preconnect" href="https://images.unsplash.com"><link rel="preconnect" href="https://tile.openstreetmap.org"><style>${css}</style></head><body><div id="root"></div><script>${r.outputFiles[0].text.replace(/<\/script/g,"<\\/script")}</script></body></html>`);
+await build({entryPoints:["src/worker.ts"],bundle:true,format:"esm",outfile:"dist/worker.js",target:"es2022",charset:"utf8"});
+console.log(fs.statSync("dist/index.html").size);
